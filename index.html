@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. // Web Dev Co-Pilot</title>
+  <style>
+    :root {
+      --bg-base: #070d16;
+      --bg-panel: #0c1422;
+      --bg-elevated: #121d30;
+      --border: #1e2f4a;
+      --border-active: #0ea5e9;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--sans);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+    }
+    .status-dot.speaking { background: var(--accent); }
+    .status-dot.error { background: var(--red); }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--accent);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="text"], textarea, select {
+      background: var(--bg-base);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: var(--mono);
+      outline: none;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: var(--border-active);
+    }
+
+    button {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: var(--mono);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #04101d;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 310px 1fr 330px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      background: var(--bg-panel);
+      min-height: 0;
+    }
+    .panel:last-child { border-right: none; }
+
+    .panel-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .panel-body {
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text-main); border-color: var(--accent); }
+
+    .log-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-main);
+      max-height: 160px;
+      overflow-y: auto;
+    }
+
+    .center-area {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg-base);
+      border-right: 1px solid var(--border);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-group { display: flex; gap: 4px; }
+
+    .split-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+    .split-container.mode-code { grid-template-columns: 1fr; }
+    .split-container.mode-code .preview-pane,
+    .split-container.mode-code .terminal-pane { display: none; }
+
+    .split-container.mode-live { grid-template-columns: 1fr; }
+    .split-container.mode-live .editor-pane,
+    .split-container.mode-live .terminal-pane { display: none; }
+
+    .split-container.mode-terminal { grid-template-columns: 1fr; }
+    .split-container.mode-terminal .editor-pane,
+    .split-container.mode-terminal .preview-pane { display: none; }
+
+    .split-container.mode-split .terminal-pane { display: none; }
+
+    .editor-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-height: 0;
+    }
+
+    .code-area {
+      flex: 1;
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      resize: none;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      background: #060b13;
+      color: #e2e8f0;
+    }
+
+    .drop-highlight {
+      outline: 2px dashed var(--accent);
+      outline-offset: -4px;
+    }
+
+    .preview-pane {
+      display: flex;
+      flex-direction: column;
+      background: #0a111c;
+      min-height: 0;
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .iframe-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      padding: 10px;
+      overflow: auto;
+      background: #050911;
+    }
+
+    iframe#liveFrame {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 100%;
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .terminal-pane {
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 10px;
+      overflow-y: auto;
+      background: #050a12;
+    }
+
+    .terminal-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    pre.cli-output {
+      flex: 1;
+      background: #03070d;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #a5f3fc;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    .suggestion-group-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: grab;
+    }
+    .card:hover { border-color: var(--accent); }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .file-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .card-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .card-code {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: #040810;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px;
+      color: #cbd5e1;
+      max-height: 64px;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .card-actions button {
+      padding: 3px 8px;
+      font-size: 11px;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; overflow-y: auto; }
+      body { height: auto; overflow: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="statusDot" class="status-dot"></span>
+      <span>J.A.R.V.I.S. // WEB DEV CO-PILOT</span>
+      <span class="badge">WEB DEV ONLY</span>
+    </div>
+
+    <div class="header-controls">
+      <input id="apiEndpoint" type="text" style="width:270px" placeholder="https://your-app.vercel.app/api/web-copilot" />
+      <button id="pingBtn" title="Test Serverless Endpoint">Ping</button>
+      <button id="modeToggleBtn" class="active">Demo Mode: ON</button>
+      <button id="voiceToggleBtn" class="active">Voice: ON</button>
+      <button id="speakBriefBtn">Speak Brief</button>
+      <button id="muteBtn">Mute</button>
+      <button id="quickCliBtn">&gt;_ GitHub CLI</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT PANEL: CONTEXT & PROMPT -->
+    <section class="panel">
+      <div class="panel-header">
+        <span>Project Context & Prompt</span>
+        <span id="voiceStatus">VOICE: READY</span>
+      </div>
+      <div class="panel-body">
+        <div>
+          <label style="font-size:11px;color:var(--text-muted);font-family:var(--mono);display:block;margin-bottom:4px;">ACTIVE PROJECT CONTEXT (Drop cards here too)</label>
+          <textarea id="projectContext" rows="4" style="width:100%;" placeholder="e.g. Portfolio website hosted on GitHub Pages with minimalist layout and project cards..."></textarea>
+        </div>
+
+        <div>
+          <label style="font-size:11px;color:var(--text-muted);font-family:var(--mono);display:block;margin-bottom:4px;">QUICK PROMPTS</label>
+          <div class="chips">
+            <span class="chip" data-prompt="Add a category filter bar for web and electrical engineering projects">+ Category Filter</span>
+            <span class="chip" data-prompt="Add a minimalist 3-tier service pricing grid with clean borders">+ Minimalist Pricing</span>
+            <span class="chip" data-prompt="Add a static system telemetry status bar at the top">+ Telemetry Bar</span>
+            <span class="chip" data-prompt="Write me a pasta recipe">Test Guardrail</span>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size:11px;color:var(--text-muted);font-family:var(--mono);display:block;margin-bottom:4px;">PROMPT CONSOLE</label>
+          <textarea id="promptInput" rows="3" style="width:100%;" placeholder="Describe the web feature, layout, or component you want to build..."></textarea>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <button id="sendPromptBtn" class="primary" style="flex:1;">Generate Suggestions</button>
+            <button id="micBtn" title="Voice-to-Prompt">Mic</button>
+          </div>
+        </div>
+
+        <div style="flex:1;display:flex;flex-direction:column;">
+          <label style="font-size:11px;color:var(--text-muted);font-family:var(--mono);display:block;margin-bottom:4px;">CO-PILOT BRIEFING LOG</label>
+          <div id="replyLog" class="log-box">Ready. Ask for any web development feature or UI layout, then drag suggestions directly into your code or Live View browser.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER PANEL: CODE / SPLIT / LIVE VIEW / TERMINAL -->
+    <section class="center-area">
+      <div class="toolbar">
+        <div class="tab-group">
+          <button class="view-btn active" data-view="split">Split</button>
+          <button class="view-btn" data-view="code">Code</button>
+          <button class="view-btn" data-view="live">Live View</button>
+          <button class="view-btn" data-view="terminal">Terminal</button>
+        </div>
+
+        <div class="tab-group" id="fileTabs">
+          <button class="file-btn active" data-file="index.html">index.html</button>
+          <button class="file-btn" data-file="styles.css">styles.css</button>
+          <button class="file-btn" data-file="app.js">app.js</button>
+        </div>
+
+        <div class="tab-group">
+          <button id="undoBtn">Undo</button>
+          <button id="copyCodeBtn">Copy File</button>
+        </div>
+      </div>
+
+      <div id="splitContainer" class="split-container mode-split">
+        <!-- CODE EDITOR -->
+        <div class="editor-pane" id="editorDropZone">
+          <textarea id="codeEditor" class="code-area" spellcheck="false"></textarea>
+        </div>
+
+        <!-- LIVE VIEW BROWSER -->
+        <div class="preview-pane" id="previewDropZone">
+          <div class="preview-bar">
+            <span>LIVE BROWSER PREVIEW</span>
+            <div style="display:flex;gap:4px;">
+              <button class="vp-btn active" data-width="100%">Desktop</button>
+              <button class="vp-btn" data-width="768px">Tablet</button>
+              <button class="vp-btn" data-width="375px">Mobile</button>
+              <button id="refreshFrameBtn">Reload</button>
+            </div>
+          </div>
+          <div class="iframe-wrap">
+            <iframe id="liveFrame" title="Live Web App Preview"></iframe>
+          </div>
+        </div>
+
+        <!-- GITHUB TERMINAL EXPORT -->
+        <div class="terminal-pane">
+          <div class="terminal-controls">
+            <select id="cliModeSelect">
+              <option value="write-push">Write Files + Git Push</option>
+              <option value="write-only">Write Files Only</option>
+              <option value="push-only">Git Push Only</option>
+              <option value="serverless">Serverless API Setup (api/web-copilot.js)</option>
+            </select>
+            <input id="repoNameInput" type="text" value="my-web-app" placeholder="Repo folder name" style="width:150px;" />
+            <input id="commitMsgInput" type="text" value="Update web app components" placeholder="Commit message" style="width:210px;" />
+            <button id="copyCliBtn" class="primary">Copy Terminal Script</button>
+          </div>
+          <pre id="cliOutput" class="cli-output"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: DRAGGABLE SUGGESTIONS DOCK -->
+    <section class="panel">
+      <div class="panel-header">
+        <span>Draggable Suggestions</span>
+        <span>Drag to Code / Live View</span>
+      </div>
+      <div class="panel-body" id="suggestionsContainer"></div>
+    </section>
+  </main>
+
+  <script>
+    // --- INITIAL WORKSPACE FILES ---
+    const files = {
+      "index.html": `<div class="container">
+  <header class="hero">
+    <span class="tag">PORTFOLIO // 2026</span>
+    <h1>Electrical Engineering &amp; Web Systems</h1>
+    <p>Minimalist interface showcasing hardware-integrated web applications and UX architecture.</p>
+  </header>
+  <section id="projects" class="grid">
+    <article class="card" data-category="web">
+      <h3>Telemetry Dashboard</h3>
+      <p>Static diagnostic interface built with semantic HTML and CSS Grid.</p>
+    </article>
+    <article class="card" data-category="engineering">
+      <h3>Power Load Monitor</h3>
+      <p>Web-based circuit load calculator and reporting tool.</p>
+    </article>
+  </section>
+</div>`,
+      "styles.css": `* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #0b1120;
+  color: #e2e8f0;
+  padding: 24px;
+}
+.container { max-width: 900px; margin: 0 auto; }
+.hero { border-bottom: 1px solid #1e293b; padding-bottom: 18px; margin-bottom: 20px; }
+.tag { font-family: monospace; font-size: 12px; color: #38bdf8; }
+h1 { margin: 8px 0; font-size: 26px; }
+p { color: #94a3b8; line-height: 1.5; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.card { background: #111827; border: 1px solid #1f2937; border-radius: 8px; padding: 16px; }
+.card h3 { margin: 0 0 8px; font-size: 16px; }`,
+      "app.js": `console.log("Web App initialized.");`
+    };
+
+    let activeFile = "index.html";
+    let undoStack = [];
+    let demoMode = true;
+    let voiceEnabled = true;
+    let lastBriefData = null;
+
+    // --- DOM ELEMENTS ---
+    const apiEndpointInput = document.getElementById("apiEndpoint");
+    const pingBtn = document.getElementById("pingBtn");
+    const modeToggleBtn = document.getElementById("modeToggleBtn");
+    const voiceToggleBtn = document.getElementById("voiceToggleBtn");
+    const speakBriefBtn = document.getElementById("speakBriefBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const quickCliBtn = document.getElementById("quickCliBtn");
+    const statusDot = document.getElementById("statusDot");
+    const voiceStatus = document.getElementById("voiceStatus");
+
+    const projectContextEl = document.getElementById("projectContext");
+    const promptInputEl = document.getElementById("promptInput");
+    const sendPromptBtn = document.getElementById("sendPromptBtn");
+    const micBtn = document.getElementById("micBtn");
+    const replyLogEl = document.getElementById("replyLog");
+
+    const splitContainer = document.getElementById("splitContainer");
+    const codeEditor = document.getElementById("codeEditor");
+    const liveFrame = document.getElementById("liveFrame");
+    const suggestionsContainer = document.getElementById("suggestionsContainer");
+
+    const cliModeSelect = document.getElementById("cliModeSelect");
+    const repoNameInput = document.getElementById("repoNameInput");
+    const commitMsgInput = document.getElementById("commitMsgInput");
+    const cliOutput = document.getElementById("cliOutput");
+    const copyCliBtn = document.getElementById("copyCliBtn");
+
+    // Load persisted endpoint
+    apiEndpointInput.value = localStorage.getItem("jarvis_api_endpoint") || "http://localhost:3000/api/web-copilot";
+    apiEndpointInput.addEventListener("change", () => {
+      localStorage.setItem("jarvis_api_endpoint", apiEndpointInput.value.trim());
+    });
+
+    // --- JARVIS VOICE ENGINE ---
+    function speakText(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      const preferred =
+        voices.find(v => /Daniel|Arthur|Google UK English Male|Microsoft George/i.test(v.name)) ||
+        voices.find(v => v.lang.startsWith("en-GB")) ||
+        voices.find(v => v.lang.startsWith("en"));
+      if (preferred) utterance.voice = preferred;
+      utterance.rate = 1.03;
+      utterance.pitch = 0.92;
+
+      utterance.onstart = () => {
+        statusDot.classList.add("speaking");
+        voiceStatus.textContent = "VOICE: SPEAKING";
+      };
+      utterance.onend = utterance.onerror = () => {
+        statusDot.classList.remove("speaking");
+        voiceStatus.textContent = "VOICE: READY";
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function announceBrief(data) {
+      lastBriefData = data;
+      const fnTitles = (data.suggestedFunctions || []).slice(0, 2).map(s => s.title).join(", and ");
+      const uiTitles = (data.designSuggestions || []).slice(0, 2).map(s => s.title).join(", and ");
+      const summary = [
+        data.reply,
+        fnTitles ? `For functions, I recommend ${fnTitles}.` : "",
+        uiTitles ? `For design, consider ${uiTitles}.` : ""
+      ].filter(Boolean).join(" ");
+      speakText(summary);
+    }
+
+    // --- LIVE PREVIEW & CLI SYNC ---
+    function updateLivePreview() {
+      const doc = `<!DOCTYPE html><html><head><style>${files["styles.css"]}</style></head><body>${files["index.html"]}<script>${files["app.js"]}<\/script></body></html>`;
+      liveFrame.srcdoc = doc;
+      updateCliScript();
+    }
+
+    function updateCliScript() {
+      const mode = cliModeSelect.value;
+      const repo = (repoNameInput.value.trim() || "my-web-app").replace(/[^a-zA-Z0-9-_]/g, "-");
+      const msg = (commitMsgInput.value.trim() || "Update web app").replace(/"/g, '\"');
+
+      if (mode === "serverless") {
+        cliOutput.textContent = `mkdir -p ${repo}/api && cd ${repo}
+npm init -y
+npm install @google/genai
+node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json"));p.type="module";fs.writeFileSync("package.json",JSON.stringify(p,null,2));'
+
+cat << 'EOF' > api/web-copilot.js
+import { GoogleGenAI, Type } from "@google/genai";
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+
+export default async function handler(req) {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== "POST") return Response.json({ error: "POST required" }, { status: 405, headers: CORS });
+
+  const { prompt, currentContext = "" } = await req.json();
+  const response = await ai.models.generateContent({
+    model: "gemini-4-hydrogen",
+    contents: currentContext ? \`Context:\n\${currentContext}\n\nPrompt:\n\${prompt}\` : prompt,
+    config: {
+      systemInstruction: "You are J.A.R.V.I.S., a Web & Web App Development Co-Pilot. Refuse non-web topics politely. Return structured function and design suggestions with targetFile (index.html, styles.css, or app.js) and codeSnippet.",
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          reply: { type: Type.STRING },
+          suggestedFunctions: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                targetFile: { type: Type.STRING },
+                description: { type: Type.STRING },
+                codeSnippet: { type: Type.STRING }
+              },
+              required: ["title", "targetFile", "description", "codeSnippet"]
+            }
+          },
+          designSuggestions: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                targetFile: { type: Type.STRING },
+                description: { type: Type.STRING },
+                codeSnippet: { type: Type.STRING }
+              },
+              required: ["title", "targetFile", "description", "codeSnippet"]
+            }
+          }
+        },
+        required: ["reply", "suggestedFunctions", "designSuggestions"]
+      }
+    }
+  });
+  return new Response(response.text, { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
+}
+EOF
+
+# Deploy to Vercel:
+# npx vercel env add GEMINI_API_KEY
+# npx vercel --prod`;
+        return;
+      }
+
+      const writeCommands = `mkdir -p ${repo} && cd ${repo}
+
+cat << 'EOF' > index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${repo}</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+${files["index.html"]}
+  <script src="app.js"><\/script>
+</body>
+</html>
+EOF
+
+cat << 'EOF' > styles.css
+${files["styles.css"]}
+EOF
+
+cat << 'EOF' > app.js
+${files["app.js"]}
+EOF`;
+
+      const gitCommands = `git init
+git branch -M main
+git add index.html styles.css app.js
+git commit -m "${msg}"
+# git remote add origin https://github.com/YOUR_USERNAME/${repo}.git
+git push -u origin main`;
+
+      if (mode === "write-only") cliOutput.textContent = writeCommands;
+      else if (mode === "push-only") cliOutput.textContent = gitCommands;
+      else cliOutput.textContent = `${writeCommands}
+
+${gitCommands}`;
+    }
+
+    // --- CODE INJECTION & UNDO ---
+    function injectSnippet(item) {
+      const target = files[item.targetFile] !== undefined ? item.targetFile : "index.html";
+      undoStack.push({ ...files });
+      files[target] = `${files[target]}
+
+${item.codeSnippet}`;
+      switchFile(target);
+      updateLivePreview();
+      replyLogEl.textContent = `Injected "${item.title}" into ${target}.`;
+      speakText(`Added ${item.title} to ${target}.`);
+    }
+
+    function switchFile(fileName) {
+      activeFile = fileName;
+      codeEditor.value = files[activeFile];
+      document.querySelectorAll(".file-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.file === fileName);
+      });
+    }
+
+    // --- RENDER DRAGGABLE SUGGESTIONS ---
+    function renderSuggestions(data) {
+      suggestionsContainer.innerHTML = "";
+      const groups = [
+        { label: "Suggested Functions & Logic", items: data.suggestedFunctions || [] },
+        { label: "Design & UI/UX Suggestions", items: data.designSuggestions || [] }
+      ];
+
+      groups.forEach(group => {
+        if (!group.items.length) return;
+        const heading = document.createElement("div");
+        heading.className = "suggestion-group-title";
+        heading.textContent = group.label;
+        suggestionsContainer.appendChild(heading);
+
+        group.items.forEach(item => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.draggable = true;
+
+          card.addEventListener("dragstart", e => {
+            e.dataTransfer.setData("application/json", JSON.stringify(item));
+          });
+
+          card.innerHTML = `
+            <div class="card-top">
+              <span class="card-title">⋮⋮ ${item.title}</span>
+              <span class="file-pill">${item.targetFile}</span>
+            </div>
+            <div class="card-desc">${item.description}</div>
+            <pre class="card-code">${item.codeSnippet.replace(/</g, "&lt;")}</pre>
+            <div class="card-actions">
+              <button class="insert-btn primary">+ Insert</button>
+              <button class="speak-card-btn">Speak</button>
+              <button class="copy-card-btn">Copy</button>
+            </div>
+          `;
+
+          card.querySelector(".insert-btn").addEventListener("click", () => injectSnippet(item));
+          card.querySelector(".speak-card-btn").addEventListener("click", () => speakText(`${item.title}. ${item.description}`));
+          card.querySelector(".copy-card-btn").addEventListener("click", () => {
+            navigator.clipboard.writeText(item.codeSnippet);
+            replyLogEl.textContent = `Copied snippet for "${item.title}".`;
+          });
+
+          suggestionsContainer.appendChild(card);
+        });
+      });
+    }
+
+    // --- DROP ZONES ---
+    [document.getElementById("editorDropZone"), document.getElementById("previewDropZone")].forEach(zone => {
+      zone.addEventListener("dragover", e => {
+        e.preventDefault();
+        zone.classList.add("drop-highlight");
+      });
+      zone.addEventListener("dragleave", () => zone.classList.remove("drop-highlight"));
+      zone.addEventListener("drop", e => {
+        e.preventDefault();
+        zone.classList.remove("drop-highlight");
+        const raw = e.dataTransfer.getData("application/json");
+        if (raw) injectSnippet(JSON.parse(raw));
+      });
+    });
+
+    projectContextEl.addEventListener("dragover", e => e.preventDefault());
+    projectContextEl.addEventListener("drop", e => {
+      e.preventDefault();
+      const raw = e.dataTransfer.getData("application/json");
+      if (raw) {
+        const item = JSON.parse(raw);
+        projectContextEl.value = `${projectContextEl.value}
+- ${item.title}: ${item.description}`.trim();
+      }
+    });
+
+    // --- DEMO & LIVE API HANDLER ---
+    const DEFAULT_SUGGESTIONS = {
+      reply: "System online. Ready to assist with your web architecture. Here are modular functions and clean UI blocks you can drag directly into your workspace.",
+      suggestedFunctions: [
+        {
+          title: "Category Filter Toolbar",
+          targetFile: "index.html",
+          description: "Filter project cards dynamically by Web or Engineering tags.",
+          codeSnippet: `<div class="filter-bar" style="margin-bottom:16px;display:flex;gap:8px;">
+  <button onclick="filterCards('all')">All</button>
+  <button onclick="filterCards('web')">Web Systems</button>
+  <button onclick="filterCards('engineering')">Electrical Eng</button>
+</div>`
+        },
+        {
+          title: "Filter Logic Script",
+          targetFile: "app.js",
+          description: "Vanilla JS handler to toggle card visibility without page reload.",
+          codeSnippet: `window.filterCards = function(cat) {
+  document.querySelectorAll('#projects .card').forEach(card => {
+    card.style.display = (cat === 'all' || card.dataset.category === cat) ? 'block' : 'none';
+  });
+};`
+        }
+      ],
+      designSuggestions: [
+        {
+          title: "Static System Telemetry Bar",
+          targetFile: "index.html",
+          description: "Clean non-animated status strip for portfolio build info.",
+          codeSnippet: `<div style="display:flex;justify-content:space-between;padding:8px 12px;margin-bottom:16px;border:1px solid #1e293b;border-radius:6px;font-family:monospace;font-size:12px;color:#38bdf8;">
+  <span>STATUS: OPERATIONAL</span>
+  <span>STACK: HTML / CSS / JS</span>
+  <span>HOST: GITHUB PAGES</span>
+</div>`
+        },
+        {
+          title: "Minimalist 3-Tier Pricing Grid",
+          targetFile: "index.html",
+          description: "High-contrast static pricing cards with crisp 1px borders.",
+          codeSnippet: `<section style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
+  <div class="card"><span class="tag">STARTER</span><h3>Landing Page</h3><p>Clean static build &amp; responsive layout.</p></div>
+  <div class="card"><span class="tag">PRO</span><h3>Web Application</h3><p>Interactive UI + API integration.</p></div>
+  <div class="card"><span class="tag">CUSTOM</span><h3>Tech + Engineering</h3><p>Custom dashboard &amp; telemetry systems.</p></div>
+</section>`
+        }
+      ]
+    };
+
+    async function handlePromptSubmit() {
+      const prompt = promptInputEl.value.trim();
+      if (!prompt) return;
+
+      replyLogEl.textContent = "Analyzing web architecture request...";
+      sendPromptBtn.disabled = true;
+
+      try {
+        if (demoMode) {
+          await new Promise(r => setTimeout(r, 350));
+          const isOffTopic = /pasta|recipe|cook|weather|joke/i.test(prompt);
+          const responseData = isOffTopic
+            ? {
+                reply: "I am locked strictly to Web and Web App Development. Tell me which page layout, component, or JavaScript function you want to build next.",
+                suggestedFunctions: [],
+                designSuggestions: []
+              }
+            : {
+                reply: `Generated modular web components for: "${prompt}". Drag any card into the editor or Live View browser to apply.`,
+                suggestedFunctions: DEFAULT_SUGGESTIONS.suggestedFunctions,
+                designSuggestions: DEFAULT_SUGGESTIONS.designSuggestions
+              };
+
+          replyLogEl.textContent = responseData.reply;
+          renderSuggestions(responseData);
+          announceBrief(responseData);
+        } else {
+          const endpoint = apiEndpointInput.value.trim();
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              prompt,
+              currentContext: projectContextEl.value.trim()
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          replyLogEl.textContent = data.reply || "Suggestions updated.";
+          renderSuggestions(data);
+          announceBrief(data);
+        }
+      } catch (err) {
+        statusDot.classList.add("error");
+        replyLogEl.textContent = `Connection error: ${err.message}. Check your Serverless URL or switch Demo Mode ON.`;
+      } finally {
+        sendPromptBtn.disabled = false;
+      }
+    }
+
+    // --- EVENT BINDINGS ---
+    codeEditor.addEventListener("input", () => {
+      files[activeFile] = codeEditor.value;
+      updateLivePreview();
+    });
+
+    document.querySelectorAll(".file-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchFile(btn.dataset.file));
+    });
+
+    document.querySelectorAll(".view-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".view-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        splitContainer.className = `split-container mode-${btn.dataset.view}`;
+      });
+    });
+
+    quickCliBtn.addEventListener("click", () => {
+      document.querySelector('.view-btn[data-view="terminal"]').click();
+    });
+
+    document.querySelectorAll(".vp-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".vp-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        liveFrame.style.width = btn.dataset.width;
+      });
+    });
+
+    document.getElementById("refreshFrameBtn").addEventListener("click", updateLivePreview);
+
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      if (!undoStack.length) return;
+      const prev = undoStack.pop();
+      Object.assign(files, prev);
+      codeEditor.value = files[activeFile];
+      updateLivePreview();
+      replyLogEl.textContent = "Reverted last code injection.";
+    });
+
+    document.getElementById("copyCodeBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(files[activeFile]);
+      replyLogEl.textContent = `Copied ${activeFile} to clipboard.`;
+    });
+
+    modeToggleBtn.addEventListener("click", () => {
+      demoMode = !demoMode;
+      modeToggleBtn.textContent = `Demo Mode: ${demoMode ? "ON" : "OFF"}`;
+      modeToggleBtn.classList.toggle("active", demoMode);
+      statusDot.classList.remove("error");
+    });
+
+    voiceToggleBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceToggleBtn.textContent = `Voice: ${voiceEnabled ? "ON" : "OFF"}`;
+      voiceToggleBtn.classList.toggle("active", voiceEnabled);
+      if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+
+    speakBriefBtn.addEventListener("click", () => {
+      if (lastBriefData) announceBrief(lastBriefData);
+    });
+
+    muteBtn.addEventListener("click", () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      statusDot.classList.remove("speaking");
+      voiceStatus.textContent = "VOICE: MUTED";
+    });
+
+    pingBtn.addEventListener("click", async () => {
+      const url = apiEndpointInput.value.trim();
+      replyLogEl.textContent = `Pinging ${url}...`;
+      try {
+        const res = await fetch(url, { method: "OPTIONS" });
+        statusDot.classList.remove("error");
+        replyLogEl.textContent = `Endpoint reachable (HTTP ${res.status}). Ready for Live Mode.`;
+      } catch (e) {
+        statusDot.classList.add("error");
+        replyLogEl.textContent = `Ping failed (${e.message}). Verify CORS or deployed URL.`;
+      }
+    });
+
+    sendPromptBtn.addEventListener("click", handlePromptSubmit);
+
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        promptInputEl.value = chip.dataset.prompt;
+        handlePromptSubmit();
+      });
+    });
+
+    micBtn.addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        replyLogEl.textContent = "Speech recognition is not supported in this browser.";
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "en-US";
+      rec.onstart = () => { micBtn.textContent = "Listening..."; };
+      rec.onend = () => { micBtn.textContent = "Mic"; };
+      rec.onresult = e => {
+        promptInputEl.value = e.results[0][0].transcript;
+        handlePromptSubmit();
+      };
+      rec.start();
+    });
+
+    [cliModeSelect, repoNameInput, commitMsgInput].forEach(el => {
+      el.addEventListener("input", updateCliScript);
+      el.addEventListener("change", updateCliScript);
+    });
+
+    copyCliBtn.addEventListener("click", () => {
+      navigator.clipboard.writeText(cliOutput.textContent);
+      copyCliBtn.textContent = "Copied!";
+      setTimeout(() => { copyCliBtn.textContent = "Copy Terminal Script"; }, 1500);
+    });
+
+    // Init
+    switchFile("index.html");
+    updateLivePreview();
+    renderSuggestions(DEFAULT_SUGGESTIONS);
+    lastBriefData = DEFAULT_SUGGESTIONS;
+  </script>
+</body>
+</html>
