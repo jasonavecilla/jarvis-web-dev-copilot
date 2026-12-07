@@ -569,7 +569,7 @@ p { color: #94a3b8; line-height: 1.5; }
 
     let activeFile = "index.html";
     let undoStack = [];
-    let demoMode = true;
+    let demoMode = false;
     let voiceEnabled = true;
     let lastBriefData = null;
 
@@ -602,7 +602,8 @@ p { color: #94a3b8; line-height: 1.5; }
     const copyCliBtn = document.getElementById("copyCliBtn");
 
     // Load persisted endpoint
-    apiEndpointInput.value = localStorage.getItem("jarvis_api_endpoint") || "http://localhost:3000/api/web-copilot";
+    localStorage.setItem("jarvis_api_endpoint", "/.netlify/functions/groq");
+    apiEndpointInput.value = "/.netlify/functions/groq";
     apiEndpointInput.addEventListener("change", () => {
       localStorage.setItem("jarvis_api_endpoint", apiEndpointInput.value.trim());
     });
@@ -646,7 +647,80 @@ p { color: #94a3b8; line-height: 1.5; }
 
     // --- LIVE PREVIEW & CLI SYNC ---
     function updateLivePreview() {
-      const doc = `<!DOCTYPE html><html><head><style>${files["styles.css"]}</style></head><body>${files["index.html"]}<script>${files["app.js"]}<\/script></body></html>`;
+      const doc = `<!DOCTYPE html><html><head><style>${files["styles.css"]}</style></head><body>${files["index.html"]}<script>${files["app.js"]}<\/script>
+<script id="jarvis-copilot-fix">
+(function () {
+  if (window.__jarvisCopilotFixApplied) return;
+  window.__jarvisCopilotFixApplied = true;
+
+  const savedFns = {};
+  const fnNames = ["filterCards", "runPrompt", "sendPrompt", "renderResponse", "switchTab"];
+
+  function saveFns() {
+    fnNames.forEach((k) => {
+      if (typeof window[k] === "function") savedFns[k] = window[k];
+    });
+  }
+
+  function restoreFns() {
+    fnNames.forEach((k) => {
+      if (typeof window[k] !== "function" && typeof savedFns[k] === "function") {
+        window[k] = savedFns[k];
+      }
+    });
+    if (typeof window.filterCards !== "function") {
+      window.filterCards = function (cat) {
+        const target = String(cat || "all").toLowerCase().trim();
+        document.querySelectorAll("#projects .card, #projects .project-card, .card, [data-category]").forEach((el) => {
+          const c = String(el.getAttribute("data-category") || el.dataset.category || "").toLowerCase();
+          const show = target === "all" || !target || c === target || c.split(/[s,]+/).includes(target);
+          el.style.display = show ? "" : "none";
+        });
+      };
+    }
+  }
+
+  const desc = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+  if (desc && desc.set && !desc.set.__jarvisWrapped) {
+    const origSet = desc.set;
+    const wrappedSet = function (val) {
+      saveFns();
+      const kept = Array.from(
+        this.querySelectorAll("[data-keep="true"], .suggestions, .suggested-functions, .function-cards")
+      ).map((n) => n.cloneNode(true));
+
+      const out = origSet.call(this, val);
+
+      kept.forEach((n) => {
+        const idSel = n.id ? "#" + CSS.escape(n.id) : null;
+        if ((!idSel || !this.querySelector(idSel)) && !this.contains(n)) {
+          this.appendChild(n);
+        }
+      });
+
+      restoreFns();
+      return out;
+    };
+    wrappedSet.__jarvisWrapped = true;
+    Object.defineProperty(Element.prototype, "innerHTML", { ...desc, set: wrappedSet });
+  }
+
+  window.addEventListener("DOMContentLoaded", saveFns);
+  setInterval(restoreFns, 800);
+})();
+</script>
+<style id="jarvis-copilot-mobile-fix">
+html, body { max-width: 100%; overflow-x: hidden; }
+#projects, .projects-grid, .cards-grid, main, .main-content, .live-browser, .preview-pane {
+  min-width: 0; max-width: 100%;
+}
+@media (max-width: 768px) {
+  body { padding-bottom: 84px; }
+  .card, .project-card { min-width: 0; max-width: 100%; word-wrap: break-word; }
+}
+</style>
+
+</body></html>`;
       liveFrame.srcdoc = doc;
       updateCliScript();
     }
