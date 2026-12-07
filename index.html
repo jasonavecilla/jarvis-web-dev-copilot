@@ -720,6 +720,151 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 </style>
 
+
+<script id="jarvis-suggestions-renderer-fix">
+(function () {
+  if (window.__jarvisSuggFix) return;
+  window.__jarvisSuggFix = 1;
+  let lastPrompt = "";
+
+  function extractList(data, promptText) {
+    const out = [];
+    const add = (x) => {
+      if (!x) return;
+      if (typeof x === "string") {
+        const c = x.replace(/^[-*0-9.\s]+/, "").trim();
+        if (c && c.length < 180) out.push({ title: c, code: "" });
+      } else if (typeof x === "object") {
+        const ti = x.title || x.label || x.name || x.prompt || x.text || "";
+        const cd = x.code || x.snippet || x.html || x.content || "";
+        if (ti || cd) out.push({ title: String(ti || "Suggestion").trim(), code: String(cd || "") });
+      }
+    };
+    if (Array.isArray(data)) data.forEach(add);
+    if (data && typeof data === "object") {
+      ["suggestions", "items", "cards", "data"].forEach((k) => {
+        if (Array.isArray(data[k])) data[k].forEach(add);
+      });
+      const rt =
+        data.reply ||
+        data.response ||
+        data.text ||
+        data.message ||
+        (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
+        "";
+      if (typeof rt === "string" && rt.trim()) {
+        try {
+          const cleaned = rt.replace(/^```(?:json)?s*|```$/gim, "").trim();
+          const j = JSON.parse(cleaned);
+          if (Array.isArray(j)) j.forEach(add);
+          else if (j && Array.isArray(j.suggestions)) j.suggestions.forEach(add);
+        } catch (_) {
+          rt.split(/?
+/).forEach((l) => {
+            if (/^([-*•]|[0-9]+[.)])s+/.test(l.trim())) add(l);
+          });
+        }
+      }
+    }
+    if (!out.length) {
+      const tp = (promptText || lastPrompt || "Component").trim();
+      out.push(
+        {
+          title: tp + " - Semantic Block",
+          code: '<section class="jarvis-block">
+  <h3>' + tp + '</h3>
+  <p>Ready to drag into editor or preview.</p>
+</section>'
+        },
+        {
+          title: tp + " - Action Button",
+          code: '<button type="button" class="jarvis-btn">' + tp + '</button>'
+        }
+      );
+    }
+    return out.slice(0, 6);
+  }
+
+  function renderCards(items) {
+    const c = document.getElementById("suggestionsContainer");
+    if (!c) return;
+    c.innerHTML = "";
+    items.forEach((it, i) => {
+      const el = document.createElement("div");
+      el.className = "card suggestion-card";
+      el.draggable = true;
+      el.dataset.keep = "true";
+      el.style.cssText = "padding:10px 12px;margin:8px 0;border:1px solid rgba(148,163,184,.35);border-radius:8px;background:rgba(15,23,42,.75);cursor:grab;";
+      const b = document.createElement("div");
+      b.style.cssText = "font-weight:600;font-size:13px;margin-bottom:4px;";
+      b.textContent = (i + 1) + ". " + it.title;
+      el.appendChild(b);
+      if (it.code) {
+        const pre = document.createElement("pre");
+        pre.style.cssText = "margin:0;font-size:11px;white-space:pre-wrap;opacity:.85;";
+        pre.textContent = it.code;
+        el.appendChild(pre);
+      }
+      el.addEventListener("dragstart", (e) => {
+        const v = it.code || it.title;
+        if (e.dataTransfer) {
+          e.dataTransfer.setData("text/plain", v);
+          e.dataTransfer.effectAllowed = "copyMove";
+        }
+        window.__jarvisDraggedSuggestion = v;
+      });
+      el.addEventListener("click", () => {
+        const v = it.code || it.title;
+        const ed = document.querySelector('textarea,#codeEditor,.code-editor,[contenteditable="true"]');
+        if (ed) {
+          if ("value" in ed) ed.value = (ed.value ? ed.value + "
+
+" : "") + v;
+          else ed.textContent = (ed.textContent ? ed.textContent + "
+
+" : "") + v;
+          ed.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
+      c.appendChild(el);
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (btn && /generate|suggest|send|run|prompt/i.test(btn.textContent || "")) {
+      const inp = document.querySelector('textarea,input[type="text"]:not([readonly])');
+      if (inp && inp.value) lastPrompt = inp.value.trim();
+      setTimeout(() => {
+        const c = document.getElementById("suggestionsContainer");
+        if (c && c.children.length === 0) renderCards(extractList(null, lastPrompt));
+      }, 1200);
+    }
+  }, true);
+
+  const origFetch = window.fetch;
+  if (typeof origFetch === "function") {
+    window.fetch = async function (...args) {
+      const url = String((args[0] && args[0].url) || args[0] || "");
+      const opts = args[1] || {};
+      if (opts.body && typeof opts.body === "string") {
+        try {
+          const j = JSON.parse(opts.body);
+          if (j.prompt || j.message || j.input) lastPrompt = String(j.prompt || j.message || j.input);
+        } catch (_) {}
+      }
+      const res = await origFetch.apply(this, args);
+      if (/groq|gemini|suggest|prompt/i.test(url)) {
+        res.clone().json().then((j) => renderCards(extractList(j, lastPrompt))).catch(() => {
+          res.clone().text().then((t) => renderCards(extractList({ text: t }, lastPrompt))).catch(() => {});
+        });
+      }
+      return res;
+    };
+  }
+})();
+</script>
+
 </body></html>`;
       liveFrame.srcdoc = doc;
       updateCliScript();
